@@ -139,7 +139,7 @@ fun M3VpnScreen(
                 },
                 enabled = subscription.isNotBlank(),
             ) {
-                Text(stringResource(R.string.import))
+                Text(stringResource(R.string.import_subscription))
             }
             error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
 

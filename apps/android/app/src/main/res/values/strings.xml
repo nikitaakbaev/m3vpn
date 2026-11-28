@@ -1,7 +1,7 @@
 <resources>
     <string name="app_name">m3vpn</string>
     <string name="subscription_hint">https://…/subscribe или share-ссылка</string>
-    <string name="import">Импорт</string>
+    <string name="import_subscription">Импорт</string>
     <string name="no_servers">Серверов пока нет</string>
     <string name="connect">Подключить</string>
     <string name="disconnect">Отключить</string>
