@@ -15,8 +15,11 @@ command -v cargo-ndk >/dev/null 2>&1 || { echo "cargo-ndk is required" >&2; exit
 
 echo "==> Rust mobile core for Android"
 mkdir -p "$JNI_DIR"
-cargo ndk -o "$JNI_DIR" $(for abi in $ABIS; do printf '%s ' "-t $abi"; done) \
-  build --release -p m3vpn-mobile
+(
+  cd "$ROOT/crates/mobile"
+  cargo ndk -o "$JNI_DIR" $(for abi in $ABIS; do printf '%s ' "-t $abi"; done) \
+    build --release
+)
 
 find "$JNI_DIR" -name 'libm3vpn_mobile.so' -exec ls -lh {} \;
 
