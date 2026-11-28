@@ -13,6 +13,7 @@ DIST="$ROOT/dist"
 
 echo "==> m3vpn $VERSION"
 bash scripts/check-sidecars.sh >/dev/null
+bash scripts/check-licenses.sh >/dev/null
 
 echo "==> release app"
 (
@@ -47,8 +48,10 @@ install -Dm644 "$ROOT/LICENSE" \
   "$STAGE/usr/share/licenses/m3vpn/LICENSE"
 install -Dm644 "$ROOT/packaging/linux/THIRD-PARTY.md" \
   "$STAGE/usr/share/doc/m3vpn/THIRD-PARTY.md"
-install -Dm644 "$ROOT/.tools/hiddify-sing-box/LICENSE" \
-  "$STAGE/usr/share/licenses/m3vpn/LICENSE.sing-box"
+for license in LICENSE.xray LICENSE.sing-box LICENSE.geo; do
+  install -Dm644 "$ROOT/packaging/linux/licenses/$license" \
+    "$STAGE/usr/share/licenses/m3vpn/$license"
+done
 for size in 32x32 128x128 512x512; do
   install -Dm644 "$ICON_DIR/$size.png" \
     "$STAGE/usr/share/icons/hicolor/$size/apps/cc.m3vpn.desktop.png"

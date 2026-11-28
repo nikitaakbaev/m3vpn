@@ -18,3 +18,5 @@ apps/desktop/src-tauri/gen
 /packaging/appimage/AppDir/
 /dist-rpm/
 /dist-rpm2/
+apps/desktop/test-results/
+apps/desktop/playwright-report/

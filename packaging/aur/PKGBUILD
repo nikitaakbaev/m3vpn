@@ -1,6 +1,6 @@
 # Maintainer: m3vpn <m3vpn@localhost>
 pkgname=m3vpn-bin
-pkgver=0.2.5
+pkgver=1.0.0
 pkgrel=1
 pkgdesc="Material 3 client for Xray, sing-box, Reality, Hysteria 2 and AmneziaWG"
 arch=('x86_64')

@@ -969,4 +969,64 @@ mod tests {
             let _ = std::fs::remove_file(format!("{}{}", path.display(), suffix));
         }
     }
+
+    #[test]
+    fn upgrades_v1_database_without_losing_settings() {
+        let path = std::env::temp_dir().join(format!("m3vpn-v1-{}.db", std::process::id()));
+        let _ = std::fs::remove_file(&path);
+        {
+            let old = Connection::open(&path).expect("create v1 database");
+            old.execute_batch(
+                r#"
+                CREATE TABLE settings (
+                    key   TEXT PRIMARY KEY,
+                    value TEXT NOT NULL
+                );
+                INSERT INTO settings(key, value) VALUES ('mode', 'tun');
+                CREATE TABLE servers (
+                    id               TEXT PRIMARY KEY,
+                    profile_id       TEXT,
+                    name             TEXT NOT NULL,
+                    protocol         TEXT NOT NULL,
+                    host             TEXT,
+                    port             INTEGER,
+                    params_json      TEXT,
+                    raw_link         TEXT,
+                    raw_conf         TEXT,
+                    full_config_json TEXT,
+                    enabled          INTEGER NOT NULL DEFAULT 1,
+                    sort_index       INTEGER NOT NULL DEFAULT 0,
+                    latency_ms       INTEGER,
+                    latency_ok       INTEGER,
+                    latency_at       INTEGER,
+                    created_at       INTEGER NOT NULL,
+                    updated_at       INTEGER NOT NULL
+                );
+                "#,
+            )
+            .expect("old schema");
+            old.pragma_update(None, "user_version", 1).unwrap();
+        }
+
+        let conn = open(&path).expect("migrate v1 database");
+        assert_eq!(get(&conn, "mode").unwrap().as_deref(), Some("tun"));
+        assert_eq!(get(&conn, "ping.enabled").unwrap().as_deref(), Some("true"));
+        let favorite: i32 = conn
+            .query_row(
+                "SELECT COUNT(*) FROM pragma_table_info('servers') WHERE name = 'favorite'",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(favorite, 1);
+        let version: i32 = conn
+            .pragma_query_value(None, "user_version", |row| row.get(0))
+            .unwrap();
+        assert_eq!(version, 2);
+
+        drop(conn);
+        for suffix in ["", "-wal", "-shm"] {
+            let _ = std::fs::remove_file(format!("{}{}", path.display(), suffix));
+        }
+    }
 }

@@ -113,6 +113,15 @@ export function SettingsPage() {
     void set(key, String(Math.max(min, Math.min(max, Math.round(parsed)))));
   };
 
+  const createDiagnostics = async () => {
+    try {
+      const path = await api.createDiagnostics();
+      notify(`${t("settings.diagnosticsCreated")}: ${path}`);
+    } catch (error) {
+      notify(String(error));
+    }
+  };
+
   const checkCoreVersions = async () => {
     setCoreBusy("check");
     try {
@@ -818,6 +827,15 @@ export function SettingsPage() {
             </div>
             <Button variant="tonal" icon="folder_open" onClick={() => void openLogs()}>
               {t("settings.openLogs")}
+            </Button>
+          </div>
+          <div className="settings-row">
+            <div className="settings-row__text">
+              <strong>{t("settings.diagnostics")}</strong>
+              <span>{t("settings.diagnosticsHint")}</span>
+            </div>
+            <Button variant="outlined" icon="bug_report" onClick={() => void createDiagnostics()}>
+              {t("settings.diagnosticsCreate")}
             </Button>
           </div>
         </Card>

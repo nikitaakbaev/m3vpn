@@ -45,5 +45,5 @@ systemctl disable --now m3vpn-helper.service >/dev/null 2>&1 || true
 systemctl daemon-reload >/dev/null 2>&1 || true
 
 %changelog
-* Wed Nov 25 2026 m3vpn <m3vpn@localhost> - 0.2.5-1
+* Wed Nov 25 2026 m3vpn <m3vpn@localhost> - 1.0.0-1
 - Split tunneling, DNS policy, auto-update and packaging polish

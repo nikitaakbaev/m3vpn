@@ -15,6 +15,7 @@
 | `frontend-refactor-planner` | `patricio0312rev/skills` | MIT | безопасный план рефакторинга, выделение `ServerLatency` |
 | `secrets-scanner` | `patricio0312rev/skills` | MIT | gitleaks-аудит и CI secret scan |
 | `ui-ux-pro-max` | `nextlevelbuilder/ui-ux-pro-max-skill` | MIT | дизайн вкладки split tunneling, иерархия, состояния списка |
+| `code-review` | `opencode` built-in | MIT | предрелизный аудит: имена, мёртвый код, тесты, границы модулей |
 
 Проверено: только `SKILL.md`, без install/pre-commit/CI-скриптов.
 

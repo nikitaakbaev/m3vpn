@@ -1,11 +1,13 @@
 mod commands;
 mod core;
 mod cores;
+mod diagnostics;
 mod helper_client;
 mod logging;
 mod paths;
 mod ping;
 mod port;
+mod redact;
 mod routing;
 mod sidecars;
 mod store;
@@ -172,6 +174,7 @@ pub fn run() {
             commands::connection_rtt,
             commands::core_info,
             commands::open_core_dir,
+            commands::create_diagnostics,
             commands::list_routing_profiles,
             commands::import_routing_profile,
             commands::save_routing_profile,

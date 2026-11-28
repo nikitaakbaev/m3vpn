@@ -56,6 +56,10 @@
   Releases; пакет приложения скачивается с проверкой SHA-256 и ставится
   одной кнопкой через `pkexec`; артефакты сопровождаются `SHA256SUMS`.
 - **Упаковка** — Arch-пакет, Debian-пакет, RPM, AppImage и portable tar.gz.
+- **Диагностика** — отчёт с версиями и хвостом лога; токены, URL и UUID
+  вырезаются до записи в лог и в отчёт.
+- **Проверки** — Playwright E2E, netns-тест TUN, проверка лицензий sidecars
+  и структурный smoke всех пакетов.
 
 ## Скриншоты
 
@@ -79,7 +83,7 @@
 Скачай `.pkg.tar.zst` из [последнего релиза](https://github.com/nikitaakbaev/m3vpn/releases/latest):
 
 ```bash
-sudo pacman -U m3vpn-0.2.5-1-x86_64.pkg.tar.zst
+sudo pacman -U m3vpn-1.0.0-1-x86_64.pkg.tar.zst
 sudo systemctl enable --now m3vpn-helper
 sudo usermod -aG m3vpn "$USER"
 ```
@@ -89,26 +93,26 @@ sudo usermod -aG m3vpn "$USER"
 ### Debian / Ubuntu
 
 ```bash
-sudo apt install ./m3vpn_0.2.5-1_amd64.deb
+sudo apt install ./m3vpn_1.0.0-1_amd64.deb
 ```
 
 ### Fedora / openSUSE
 
 ```bash
-sudo dnf install ./m3vpn-0.2.5-1.x86_64.rpm
+sudo dnf install ./m3vpn-1.0.0-1.x86_64.rpm
 ```
 
 или:
 
 ```bash
-sudo rpm -Uvh m3vpn-0.2.5-1.x86_64.rpm
+sudo rpm -Uvh m3vpn-1.0.0-1.x86_64.rpm
 ```
 
 ### AppImage
 
 ```bash
-chmod +x m3vpn-0.2.5-x86_64.AppImage
-./m3vpn-0.2.5-x86_64.AppImage
+chmod +x m3vpn-1.0.0-x86_64.AppImage
+./m3vpn-1.0.0-x86_64.AppImage
 ```
 
 AppImage работает в proxy-режиме. Для TUN нужен системно установленный
@@ -119,7 +123,7 @@ AppImage работает в proxy-режиме. Для TUN нужен сист�
 Portable-архив содержит готовое дерево `/usr`:
 
 ```bash
-sudo tar -xzf m3vpn-0.2.5-linux-x86_64.tar.gz -C /
+sudo tar -xzf m3vpn-1.0.0-linux-x86_64.tar.gz -C /
 sudo systemctl enable --now m3vpn-helper
 ```
 
@@ -211,11 +215,11 @@ bash scripts/package-arch.sh
 Результат в `dist/`:
 
 ```text
-m3vpn-0.2.5-1-x86_64.pkg.tar.zst
-m3vpn_0.2.5-1_amd64.deb
-m3vpn-0.2.5-1.x86_64.rpm
-m3vpn-0.2.5-x86_64.AppImage
-m3vpn-0.2.5-linux-x86_64.tar.gz
+m3vpn-1.0.0-1-x86_64.pkg.tar.zst
+m3vpn_1.0.0-1_amd64.deb
+m3vpn-1.0.0-1.x86_64.rpm
+m3vpn-1.0.0-x86_64.AppImage
+m3vpn-1.0.0-linux-x86_64.tar.gz
 SHA256SUMS
 ```
 
@@ -233,6 +237,7 @@ SHA256SUMS
 - [P1 — TUN и сеть](docs/p1-report.md)
 - [P3 — routing, DNS и rule-sets](docs/p3-report.md)
 - [P4 — упаковка и обновления](docs/p4-report.md)
+- [1.0.0 — приёмка Linux и безопасность](docs/v1.0.0-report.md)
 - [0.2.5 — split tunneling и UI-полировка](docs/v0.2.5-report.md)
 - [План фронтенд-рефакторинга](docs/frontend-refactor-plan.md)
 - [Использованные skills](docs/skills.md)

@@ -33,6 +33,12 @@ install -Dm644 "$STAGE/usr/share/applications/cc.m3vpn.desktop" \
   "$APPDIR/cc.m3vpn.desktop"
 install -Dm644 "$STAGE/usr/share/icons/hicolor/512x512/apps/cc.m3vpn.desktop.png" \
   "$APPDIR/cc.m3vpn.desktop.png"
+for license in LICENSE LICENSE.xray LICENSE.sing-box LICENSE.geo; do
+  install -Dm644 "$STAGE/usr/share/licenses/m3vpn/$license" \
+    "$APPDIR/usr/share/licenses/m3vpn/$license"
+done
+install -Dm644 "$STAGE/usr/share/doc/m3vpn/THIRD-PARTY.md" \
+  "$APPDIR/usr/share/doc/m3vpn/THIRD-PARTY.md"
 
 cat > "$APPDIR/AppRun" <<'SH'
 #!/bin/sh

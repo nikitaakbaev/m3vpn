@@ -126,6 +126,18 @@ pub fn open_core_dir(state: State<'_, AppState>) -> Result<(), String> {
 }
 
 #[tauri::command]
+pub async fn create_diagnostics(app: AppHandle) -> Result<String, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let state = app.state::<AppState>();
+        crate::diagnostics::create(&state)
+            .map(|path| path.display().to_string())
+            .map_err(|error| format!("{error:#}"))
+    })
+    .await
+    .map_err(|error| error.to_string())?
+}
+
+#[tauri::command]
 pub fn log_frontend(level: String, message: String) {
     let message = message.chars().take(2000).collect::<String>();
     match level.as_str() {

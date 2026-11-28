@@ -32,6 +32,7 @@ jobs:
             gtk3 \
             jq \
             libappindicator \
+            minisign \
             nodejs \
             npm \
             python \
@@ -56,6 +57,45 @@ jobs:
           su builder -c "cd '$GITHUB_WORKSPACE/apps/desktop' && npm ci"
           su builder -c "cd '$GITHUB_WORKSPACE' && bash scripts/package-arch.sh"
 
+      - name: Verify package layout
+        run: bash scripts/verify-package.sh dist
+
+      - name: Arch install smoke
+        run: |
+          pacman -U --noconfirm dist/m3vpn-*.pkg.tar.zst
+          test -x /usr/bin/m3vpn
+          test -x /usr/lib/m3vpn/m3vpn-helper
+          test -f /usr/share/licenses/m3vpn/LICENSE.xray
+          if ldd /usr/bin/m3vpn | grep -q 'not found'; then
+            ldd /usr/bin/m3vpn
+            exit 1
+          fi
+          /usr/lib/m3vpn/m3vpn-helper --help >/dev/null
+
+      - name: Upload Debian artifact for smoke
+        uses: actions/upload-artifact@v4
+        with:
+          name: m3vpn-deb
+          path: dist/*.deb
+          retention-days: 1
+
+      - name: Sign checksums
+        id: sign
+        env:
+          MINISIGN_SECRET_KEY: ${{ secrets.MINISIGN_SECRET_KEY }}
+        run: |
+          if [ -z "$MINISIGN_SECRET_KEY" ]; then
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            echo "MINISIGN_SECRET_KEY is not configured; skipping signature"
+            exit 0
+          fi
+          key="$(mktemp)"
+          trap 'rm -f "$key"' EXIT
+          printf '%s\n' "$MINISIGN_SECRET_KEY" > "$key"
+          chmod 600 "$key"
+          minisign -Sm dist/SHA256SUMS -s "$key"
+          echo "signed=true" >> "$GITHUB_OUTPUT"
+
       - name: Attest build provenance
         uses: actions/attest-build-provenance@v2
         with:
@@ -66,6 +106,12 @@ jobs:
             dist/*.rpm
             dist/*.AppImage
             dist/SHA256SUMS
+
+      - name: Attest checksum signature
+        if: steps.sign.outputs.signed == 'true'
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: dist/SHA256SUMS.minisig
 
       - name: Upload release assets
         uses: softprops/action-gh-release@v2
@@ -78,3 +124,35 @@ jobs:
             dist/*.AppImage
             dist/SHA256SUMS
           generate_release_notes: true
+
+      - name: Upload checksum signature
+        if: steps.sign.outputs.signed == 'true'
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/SHA256SUMS.minisig
+
+  smoke-deb:
+    needs: package
+    runs-on: ubuntu-latest
+    container:
+      image: ubuntu:24.04
+      options: --user root
+    timeout-minutes: 30
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: m3vpn-deb
+          path: /tmp/m3vpn-deb
+
+      - name: Install Debian package
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y /tmp/m3vpn-deb/*.deb
+          test -x /usr/bin/m3vpn
+          test -x /usr/lib/m3vpn/m3vpn-helper
+          test -f /usr/share/licenses/m3vpn/LICENSE.geo
+          if ldd /usr/bin/m3vpn | grep -q 'not found'; then
+            ldd /usr/bin/m3vpn
+            exit 1
+          fi
+          /usr/lib/m3vpn/m3vpn-helper --help >/dev/null

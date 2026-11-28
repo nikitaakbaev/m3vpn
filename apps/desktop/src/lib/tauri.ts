@@ -350,6 +350,11 @@ export async function openCoreDir(): Promise<void> {
   await invoke("open_core_dir");
 }
 
+export async function createDiagnostics(): Promise<string> {
+  if (!isTauri) return "/tmp/m3vpn-diagnostics-demo.txt";
+  return invoke<string>("create_diagnostics");
+}
+
 export async function logFrontend(level: string, message: string): Promise<void> {
   if (!isTauri) {
     console[level as "info" | "warn" | "error"](message);
