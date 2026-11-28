@@ -127,7 +127,9 @@ pub fn install_artifact(path: &Path, kind: &str) -> Result<()> {
         bail!("файл обновления не найден");
     }
     let mut command = std::process::Command::new("pkexec");
-    command.arg("--disable-internal-agent").arg("--");
+    // polkit 128 (pkexec) treats a literal "--" as the program name instead of
+    // an option terminator, so the command must follow the flags directly.
+    command.arg("--disable-internal-agent");
     match kind {
         "arch" => {
             command.arg("pacman").arg("-U").arg("--noconfirm");
@@ -145,11 +147,26 @@ pub fn install_artifact(path: &Path, kind: &str) -> Result<()> {
         _ => bail!("автоустановка поддерживается только для Arch, Debian и RPM пакетов"),
     }
     command.arg(path);
-    let status = command
-        .status()
+    let output = command
+        .output()
         .context("запустить pkexec (установите polkit/pkexec)")?;
-    if !status.success() {
-        bail!("установка обновления отменена или завершилась ошибкой");
+    if !output.status.success() {
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        let detail = stderr.trim();
+        tracing::warn!(
+            status = ?output.status,
+            stderr = %detail,
+            "update installation failed"
+        );
+        if detail.is_empty() {
+            bail!(
+                "установка обновления не удалась (код выхода {})",
+                output.status
+            );
+        }
+        let mut tail: String = detail.chars().rev().take(400).collect();
+        tail = tail.chars().rev().collect();
+        bail!("установка обновления не удалась: {tail}");
     }
     Ok(())
 }

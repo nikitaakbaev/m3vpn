@@ -1,7 +1,7 @@
 import { Icon } from "./Icon";
 import { useAppStore, useT } from "../store/useAppStore";
 
-export type Page = "home" | "servers" | "subscriptions" | "routing" | "settings";
+export type Page = "home" | "servers" | "split" | "subscriptions" | "routing" | "settings";
 
 interface NavRailProps {
   page: Page;
@@ -11,6 +11,7 @@ interface NavRailProps {
 const ITEMS: { id: Page; icon: string; key: string }[] = [
   { id: "home", icon: "home", key: "nav.home" },
   { id: "servers", icon: "dns", key: "nav.servers" },
+  { id: "split", icon: "call_split", key: "nav.split" },
   { id: "subscriptions", icon: "playlist_add", key: "nav.subscriptions" },
   { id: "routing", icon: "route", key: "nav.routing" },
   { id: "settings", icon: "settings", key: "nav.settings" },

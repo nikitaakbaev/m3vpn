@@ -14,6 +14,7 @@
 | `accessibility-auditor` | `patricio0312rev/skills` | MIT | WCAG-аудит, keyboard navigation, ARIA, progressbar, skip link |
 | `frontend-refactor-planner` | `patricio0312rev/skills` | MIT | безопасный план рефакторинга, выделение `ServerLatency` |
 | `secrets-scanner` | `patricio0312rev/skills` | MIT | gitleaks-аудит и CI secret scan |
+| `ui-ux-pro-max` | `nextlevelbuilder/ui-ux-pro-max-skill` | MIT | дизайн вкладки split tunneling, иерархия, состояния списка |
 
 Проверено: только `SKILL.md`, без install/pre-commit/CI-скриптов.
 
@@ -29,6 +30,9 @@
 - `gitleaks detect` проверен локально на 27 коммитах: утечек нет; CI запускает
   его перед сборкой (бинарник фиксированной версии, сторонний action не нужен).
 - План дальнейшего рефакторинга: [`frontend-refactor-plan.md`](frontend-refactor-plan.md).
+- Вкладка split tunneling спроектирована по `ui-ux-pro-max`:
+  минималистичная сетка, явные hover/focus/selected состояния, поиск,
+  chips для выбранных приложений и пустые состояния.
 
 ## Что не устанавливали
 

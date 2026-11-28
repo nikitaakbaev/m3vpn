@@ -35,7 +35,15 @@ export function HomePage({ onNavigate }: HomePageProps) {
   const used = (userinfo.upload ?? 0) + (userinfo.download ?? 0);
   const total = userinfo.total ?? 0;
   const percent = total > 0 ? Math.min(100, Math.round((used / total) * 100)) : 0;
-  const quick = servers.slice(0, 5);
+  const quick = [...servers]
+    .filter((server) => !server.excluded)
+    .sort((left, right) => {
+      const leftLatency = left.latencyMs ?? Number.POSITIVE_INFINITY;
+      const rightLatency = right.latencyMs ?? Number.POSITIVE_INFINITY;
+      if (leftLatency !== rightLatency) return leftLatency - rightLatency;
+      return left.name.localeCompare(right.name);
+    })
+    .slice(0, 5);
   const mode = settings["mode"] === "tun" ? "tun" : "proxy";
   const helperAvailable = appInfo?.helperAvailable ?? false;
 
@@ -241,6 +249,9 @@ export function HomePage({ onNavigate }: HomePageProps) {
                         {server.protocol.toUpperCase()}
                         {server.host ? ` · ${server.host}` : ""}
                         {server.port ? `:${server.port}` : ""}
+                        {server.latencyMs !== null && server.latencyMs !== undefined
+                          ? ` · ${server.latencyMs} ms`
+                          : ""}
                       </span>
                     </span>
                     {connected ? (

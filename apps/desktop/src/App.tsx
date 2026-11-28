@@ -7,6 +7,7 @@ import { applyTheme, watchSystemTheme, type ThemeMode } from "./theme";
 import { useAppStore, useT } from "./store/useAppStore";
 import { HomePage } from "./features/home/HomePage";
 import { ServersPage } from "./features/servers/ServersPage";
+import { SplitPage } from "./features/split/SplitPage";
 import { SubscriptionsPage } from "./features/subscriptions/SubscriptionsPage";
 import { RoutingPage } from "./features/routing/RoutingPage";
 import { SettingsPage } from "./features/settings/SettingsPage";
@@ -23,7 +24,7 @@ function TopbarStatus() {
   );
 }
 
-const PAGES: Page[] = ["home", "servers", "subscriptions", "routing", "settings"];
+const PAGES: Page[] = ["home", "servers", "split", "subscriptions", "routing", "settings"];
 
 function pageFromHash(): Page {
   const hash = window.location.hash.replace(/^#\/?/, "");
@@ -86,7 +87,8 @@ export default function App() {
   useEffect(() => {
     if (!loaded || pingEnabled !== "true" || serverCount === 0) return;
     const seconds = Math.max(5, Number(pingInterval) || 60);
-    const first = window.setTimeout(() => void probeAll(false, true), 1500);
+    // Probe right after launch so the Home quick list can rank by latency.
+    const first = window.setTimeout(() => void probeAll(false, true), 250);
     const timer = window.setInterval(() => void probeAll(false, true), seconds * 1000);
     return () => {
       window.clearTimeout(first);
@@ -156,6 +158,7 @@ export default function App() {
         <main id="main-content" className="content" tabIndex={-1}>
           {page === "home" ? <HomePage onNavigate={setPage} /> : null}
           {page === "servers" ? <ServersPage onNavigate={setPage} /> : null}
+          {page === "split" ? <SplitPage /> : null}
           {page === "subscriptions" ? <SubscriptionsPage /> : null}
           {page === "routing" ? <RoutingPage /> : null}
           {page === "settings" ? <SettingsPage /> : null}

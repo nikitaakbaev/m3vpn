@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { PageHeader } from "../../components/PageHeader";
 import { Card } from "../../components/Card";
 import { Button } from "../../components/Button";
@@ -9,7 +9,7 @@ import { Icon } from "../../components/Icon";
 import { useAppStore, useT } from "../../store/useAppStore";
 import { ReleaseNotes } from "./ReleaseNotes";
 import type { ThemeMode } from "../../theme";
-import type { CoreVersion, SplitApp } from "../../lib/tauri";
+import type { CoreVersion } from "../../lib/tauri";
 import * as api from "../../lib/tauri";
 
 const SWATCHES = ["#22C55E", "#2563EB", "#7C3AED", "#EA580C", "#0F766E", "#CA8A04"];
@@ -41,7 +41,6 @@ export function SettingsPage() {
   const [coreVersions, setCoreVersions] = useState<CoreVersion[]>([]);
   const [coreBusy, setCoreBusy] = useState<string | null>(null);
   const [updateAction, setUpdateAction] = useState<"download" | "install" | null>(null);
-  const [splitApps, setSplitApps] = useState<SplitApp[]>([]);
 
   const preferredArtifact =
     updateInfo?.artifacts.find((artifact) => artifact.kind === updateInfo.preferredKind) ?? null;
@@ -70,26 +69,6 @@ export function SettingsPage() {
       setUpdateAction(null);
     }
   };
-
-  const splitSelected = (() => {
-    try {
-      const parsed: unknown = JSON.parse(settings["tun.split_apps"] ?? "[]");
-      return new Set(Array.isArray(parsed) ? parsed.filter((item): item is string => typeof item === "string") : []);
-    } catch {
-      return new Set<string>();
-    }
-  })();
-
-  const toggleSplitApp = (cgroup: string, checked: boolean) => {
-    const next = new Set(splitSelected);
-    if (checked) next.add(cgroup);
-    else next.delete(cgroup);
-    void set("tun.split_apps", JSON.stringify([...next]));
-  };
-
-  useEffect(() => {
-    void api.listSplitApps().then(setSplitApps).catch(() => setSplitApps([]));
-  }, []);
 
   const theme = (settings["ui.theme"] ?? "dark") as ThemeMode;
   const seed = settings["ui.seed_color"] ?? "#22C55E";
@@ -221,7 +200,7 @@ export function SettingsPage() {
               <strong>{t("settings.language")}</strong>
             </div>
             <select
-              className="m3-select"
+              className="m3-select m3-select--short"
               aria-label={t("settings.language")}
               value={language}
               onChange={(event) => void set("ui.language", event.target.value)}
@@ -238,28 +217,6 @@ export function SettingsPage() {
             <h2>{t("settings.connection")}</h2>
           </div>
 
-          <div className="settings-row settings-row--column">
-            <div className="settings-row__text">
-              <strong>{t("settings.splitTunnel")}</strong>
-              <span>{t("settings.splitTunnelHint")}</span>
-            </div>
-            {splitApps.length > 0 ? (
-              <div className="split-apps">
-                {splitApps.map((app) => (
-                  <label key={app.cgroup} className="split-app" title={app.cgroup}>
-                    <input
-                      type="checkbox"
-                      checked={splitSelected.has(app.cgroup)}
-                      onChange={(event) => toggleSplitApp(app.cgroup, event.target.checked)}
-                    />
-                    <span>{app.label}</span>
-                  </label>
-                ))}
-              </div>
-            ) : (
-              <p className="hint">{t("settings.splitTunnelEmpty")}</p>
-            )}
-          </div>
           <div className="settings-row">
             <div className="settings-row__text">
               <strong>{t("settings.proxyPort")}</strong>

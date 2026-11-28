@@ -230,8 +230,13 @@ pub fn list_split_apps() -> Vec<SplitApp> {
     let root = std::path::Path::new("/sys/fs/cgroup").join(base.trim_start_matches('/'));
     let mut apps = Vec::new();
     scan_split_apps(&root, base.trim_start_matches('/'), 0, &mut apps);
-    apps.sort_by(|left, right| left.label.cmp(&right.label));
-    apps.dedup_by(|left, right| left.cgroup == right.cgroup);
+    apps.sort_by(|left, right| {
+        left.label
+            .to_ascii_lowercase()
+            .cmp(&right.label.to_ascii_lowercase())
+    });
+    let mut seen = std::collections::HashSet::new();
+    apps.retain(|app| seen.insert(app.label.to_ascii_lowercase()));
     apps.truncate(100);
     apps
 }
@@ -271,8 +276,7 @@ fn scan_split_apps(root: &std::path::Path, relative: &str, depth: usize, apps: &
             continue;
         }
         let label = split_app_label(&name);
-        let lower = label.to_ascii_lowercase();
-        if lower.contains("m3vpn") || lower.contains("incy") || lower.contains("ingy") {
+        if label.is_empty() || is_system_split_app(&label) {
             continue;
         }
         apps.push(SplitApp {
@@ -282,22 +286,162 @@ fn scan_split_apps(root: &std::path::Path, relative: &str, depth: usize, apps: &
     }
 }
 
+/// Decode the `\xNN` escapes systemd uses in unit names.
+fn decode_systemd_name(name: &str) -> String {
+    let bytes = name.as_bytes();
+    let mut decoded = Vec::with_capacity(bytes.len());
+    let mut index = 0;
+    while index < bytes.len() {
+        if bytes[index] == b'\\' && index + 3 < bytes.len() && bytes[index + 1] == b'x' {
+            let hex = &name[index + 2..index + 4];
+            if let Ok(value) = u8::from_str_radix(hex, 16) {
+                decoded.push(value);
+                index += 4;
+                continue;
+            }
+        }
+        decoded.push(bytes[index]);
+        index += 1;
+    }
+    String::from_utf8_lossy(&decoded).into_owned()
+}
+
 fn split_app_label(name: &str) -> String {
-    let mut label = name.strip_prefix("app-").unwrap_or(name);
+    let decoded = decode_systemd_name(name);
+    let mut label = decoded.strip_prefix("app-").unwrap_or(&decoded).to_string();
     if let Some((head, _)) = label.split_once('@') {
-        label = head;
+        label = head.to_string();
     }
     for suffix in [".service", ".scope"] {
         if let Some(head) = label.strip_suffix(suffix) {
-            label = head;
+            label = head.to_string();
         }
     }
     if let Some((head, tail)) = label.rsplit_once('-') {
-        if !tail.is_empty() && tail.chars().all(|ch| ch.is_ascii_digit()) {
-            label = head;
+        let numeric = !tail.is_empty() && tail.chars().all(|ch| ch.is_ascii_digit());
+        let hash = tail.len() >= 6 && tail.chars().all(|ch| ch.is_ascii_hexdigit());
+        if numeric || hash {
+            label = head.to_string();
         }
     }
-    label.to_string()
+    let label = label.strip_prefix("Hyprland-").unwrap_or(&label);
+    pretty_split_app(label)
+}
+
+/// Turn a systemd app id into something a person recognizes. Unknown apps fall
+/// back to the last segment of their reverse-domain id with a clean case.
+fn pretty_split_app(raw: &str) -> String {
+    let id = raw.to_ascii_lowercase();
+    const KNOWN: &[(&str, &str)] = &[
+        ("org.mozilla.firefox", "Firefox"),
+        ("firefox", "Firefox"),
+        ("org.telegram.desktop", "Telegram"),
+        ("telegram", "Telegram"),
+        ("com.discordapp.discord", "Discord"),
+        ("discord", "Discord"),
+        ("com.spotify.client", "Spotify"),
+        ("spotify", "Spotify"),
+        ("org.chromium.chromium", "Chromium"),
+        ("chromium", "Chromium"),
+        ("google-chrome", "Google Chrome"),
+        ("microsoft-edge", "Microsoft Edge"),
+        ("com.visualstudio.code", "VS Code"),
+        ("vscodium", "VSCodium"),
+        ("org.onlyoffice.desktopeditors", "ONLYOFFICE"),
+        ("onlyoffice", "ONLYOFFICE"),
+        ("org.gnome.nautilus", "Files"),
+        ("org.kde.dolphin", "Dolphin"),
+        ("org.gnome.console", "Console"),
+        ("org.gnome.terminal", "Terminal"),
+        ("kitty", "Kitty"),
+        ("alacritty", "Alacritty"),
+        ("wezterm", "WezTerm"),
+        ("foot", "Foot"),
+        ("steam", "Steam"),
+        ("thunderbird", "Thunderbird"),
+        ("libreoffice", "LibreOffice"),
+        ("obs", "OBS Studio"),
+        ("vlc", "VLC"),
+        ("mpv", "mpv"),
+        ("telegram-desktop", "Telegram"),
+        ("qbittorrent", "qBittorrent"),
+        ("transmission", "Transmission"),
+        ("element", "Element"),
+        ("slack", "Slack"),
+        ("zoom", "Zoom"),
+        ("skype", "Skype"),
+        ("gimp", "GIMP"),
+        ("inkscape", "Inkscape"),
+        ("blender", "Blender"),
+    ];
+    for (needle, label) in KNOWN {
+        if id == *needle
+            || id.ends_with(&format!(".{needle}"))
+            || id.ends_with(&format!("-{needle}"))
+        {
+            return (*label).to_string();
+        }
+    }
+    let tail = raw.rsplit('.').next().unwrap_or(raw);
+    let spaced = tail.replace(['_', '-'], " ");
+    let spaced = spaced.trim();
+    if spaced.is_empty() {
+        return String::new();
+    }
+    let mut chars = spaced.chars();
+    match chars.next() {
+        Some(first) => first.to_uppercase().collect::<String>() + chars.as_str(),
+        None => String::new(),
+    }
+}
+
+/// Session helpers, portals and daemons have their own cgroups but are not
+/// applications the user would choose to bypass the tunnel.
+fn is_system_split_app(label: &str) -> bool {
+    let lower = label.to_ascii_lowercase().replace(['-', '_'], " ");
+    const SYSTEM: &[&str] = &[
+        "dbus",
+        "dconf",
+        "flatpak-session-helper",
+        "gnome-keyring",
+        "gcr-prompter",
+        "xdg-desktop-portal",
+        "xdg-document-portal",
+        "xdg-permission-store",
+        "limine",
+        "snapper",
+        "pipewire",
+        "wireplumber",
+        "gvfs",
+        "pulseaudio",
+        "at-spi",
+        "systemd",
+        "ssh-agent",
+        "gpg-agent",
+        "kded",
+        "kwallet",
+        "kscreen",
+        "polkit",
+        "ibus",
+        "fcitx",
+        "inputmethod",
+        "tracker",
+        "evolution",
+        "goa",
+        "geoclue",
+        "colord",
+        "upower",
+        "power-profiles",
+        "localsearch",
+        "m3vpn",
+        "incy",
+        "ingy",
+        "gnome-shell",
+        "plasmashell",
+    ];
+    SYSTEM
+        .iter()
+        .any(|blocked| lower.contains(&blocked.replace(['-', '_'], " ")))
 }
 
 #[tauri::command]
@@ -923,4 +1067,36 @@ pub async fn core_info(app: AppHandle) -> CoreInfo {
         assets_dir: None,
         error: Some(error.to_string()),
     })
+}
+
+#[cfg(test)]
+mod split_tests {
+    use super::{is_system_split_app, split_app_label};
+
+    #[test]
+    fn split_labels_are_human_readable() {
+        assert_eq!(
+            split_app_label("app-org.mozilla.firefox@cb50acbc.service"),
+            "Firefox"
+        );
+        assert_eq!(split_app_label("app-kitty-22307.scope"), "Kitty");
+        assert_eq!(
+            split_app_label("app-Hyprland-kitty-abb8646d.scope"),
+            "Kitty"
+        );
+        assert_eq!(
+            split_app_label("app-com.visualstudio.code@1234.service"),
+            "VS Code"
+        );
+    }
+
+    #[test]
+    fn system_session_helpers_are_filtered() {
+        assert!(is_system_split_app("Dconf"));
+        assert!(is_system_split_app("Flatpak Session Helper"));
+        assert!(is_system_split_app("Xdg Desktop Portal Gtk"));
+        assert!(is_system_split_app("Gnome Keyring Daemon"));
+        assert!(!is_system_split_app("Steam"));
+        assert!(!is_system_split_app("Firefox"));
+    }
 }

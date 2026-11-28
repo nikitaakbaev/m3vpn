@@ -152,7 +152,7 @@ export function RoutingPage() {
           <label className="geo-controls__interval">
             <span>{t("routing.geoSource")}</span>
             <select
-              className="m3-input m3-input--short"
+              className="m3-select m3-select--short"
               value={geoSource}
               aria-label={t("routing.geoSource")}
               onChange={(event) => void setSetting("routing.geo_source", event.target.value)}
@@ -165,7 +165,7 @@ export function RoutingPage() {
           <label className="geo-controls__interval">
             <span>{t("routing.geoEvery")}</span>
             <select
-              className="m3-input m3-input--short"
+              className="m3-select m3-select--short"
               value={String(geoHours)}
               aria-label={t("routing.geoEvery")}
               onChange={(event) => void setSetting("routing.geo_update_hours", event.target.value)}

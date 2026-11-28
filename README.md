@@ -43,8 +43,8 @@
 по локали/часовому поясу.
 - **IPv6-политика** — можно отключить IPv6 в TUN; helper блокирует IPv6,
   чтобы не было утечек.
-- **Split tunneling** — выбранные приложения с отдельной systemd-cgroup
-  работают вне TUN.
+- **Split tunneling** — отдельная вкладка со списком запущенных приложений:
+  поиск, понятные названия, выбранные приложения работают вне TUN.
 - **DNS-политика** — remote DoH/DoU, TUN DNS hijack и статус в UI.
 - **Быстрый выбор** — Fast HTTP ping, автопереключение с причиной,
   исключения серверов, фильтры, массовые действия, избранное и теги.
@@ -65,6 +65,10 @@
 </p>
 <p align="center">
   <img src="docs/screenshots/routing.png" width="48%" alt="Маршрутизация" />
+  <img src="docs/screenshots/split.png" width="48%" alt="Раздельный туннель" />
+</p>
+<p align="center">
+  <img src="docs/screenshots/subscriptions.png" width="48%" alt="Подписки" />
   <img src="docs/screenshots/settings.png" width="48%" alt="Настройки" />
 </p>
 
@@ -75,7 +79,7 @@
 Скачай `.pkg.tar.zst` из [последнего релиза](https://github.com/nikitaakbaev/m3vpn/releases/latest):
 
 ```bash
-sudo pacman -U m3vpn-0.2.4-1-x86_64.pkg.tar.zst
+sudo pacman -U m3vpn-0.2.5-1-x86_64.pkg.tar.zst
 sudo systemctl enable --now m3vpn-helper
 sudo usermod -aG m3vpn "$USER"
 ```
@@ -85,26 +89,26 @@ sudo usermod -aG m3vpn "$USER"
 ### Debian / Ubuntu
 
 ```bash
-sudo apt install ./m3vpn_0.2.4-1_amd64.deb
+sudo apt install ./m3vpn_0.2.5-1_amd64.deb
 ```
 
 ### Fedora / openSUSE
 
 ```bash
-sudo dnf install ./m3vpn-0.2.4-1.x86_64.rpm
+sudo dnf install ./m3vpn-0.2.5-1.x86_64.rpm
 ```
 
 или:
 
 ```bash
-sudo rpm -Uvh m3vpn-0.2.4-1.x86_64.rpm
+sudo rpm -Uvh m3vpn-0.2.5-1.x86_64.rpm
 ```
 
 ### AppImage
 
 ```bash
-chmod +x m3vpn-0.2.4-x86_64.AppImage
-./m3vpn-0.2.4-x86_64.AppImage
+chmod +x m3vpn-0.2.5-x86_64.AppImage
+./m3vpn-0.2.5-x86_64.AppImage
 ```
 
 AppImage работает в proxy-режиме. Для TUN нужен системно установленный
@@ -115,7 +119,7 @@ AppImage работает в proxy-режиме. Для TUN нужен сист�
 Portable-архив содержит готовое дерево `/usr`:
 
 ```bash
-sudo tar -xzf m3vpn-0.2.4-linux-x86_64.tar.gz -C /
+sudo tar -xzf m3vpn-0.2.5-linux-x86_64.tar.gz -C /
 sudo systemctl enable --now m3vpn-helper
 ```
 
@@ -207,11 +211,11 @@ bash scripts/package-arch.sh
 Результат в `dist/`:
 
 ```text
-m3vpn-0.2.4-1-x86_64.pkg.tar.zst
-m3vpn_0.2.4-1_amd64.deb
-m3vpn-0.2.4-1.x86_64.rpm
-m3vpn-0.2.4-x86_64.AppImage
-m3vpn-0.2.4-linux-x86_64.tar.gz
+m3vpn-0.2.5-1-x86_64.pkg.tar.zst
+m3vpn_0.2.5-1_amd64.deb
+m3vpn-0.2.5-1.x86_64.rpm
+m3vpn-0.2.5-x86_64.AppImage
+m3vpn-0.2.5-linux-x86_64.tar.gz
 SHA256SUMS
 ```
 
@@ -229,6 +233,7 @@ SHA256SUMS
 - [P1 — TUN и сеть](docs/p1-report.md)
 - [P3 — routing, DNS и rule-sets](docs/p3-report.md)
 - [P4 — упаковка и обновления](docs/p4-report.md)
+- [0.2.5 — split tunneling и UI-полировка](docs/v0.2.5-report.md)
 - [План фронтенд-рефакторинга](docs/frontend-refactor-plan.md)
 - [Использованные skills](docs/skills.md)
 - [Миграции настроек](docs/migrations.md)
