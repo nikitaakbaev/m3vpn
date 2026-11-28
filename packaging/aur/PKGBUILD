@@ -11,7 +11,7 @@ provides=('m3vpn')
 conflicts=('m3vpn')
 install=m3vpn-bin.install
 source=("m3vpn-${pkgver}-1-x86_64.pkg.tar.zst::${url}/releases/download/v${pkgver}/m3vpn-${pkgver}-1-x86_64.pkg.tar.zst")
-sha256sums=('REPLACE_WITH_SHA256')
+sha256sums=('57cc7f8fa951a7bcb26b5ca53767ceb07b9ae84e123bc56f84bc1fc5266bd89b')
 
 package() {
   bsdtar -xf "${srcdir}/m3vpn-${pkgver}-1-x86_64.pkg.tar.zst" -C "${pkgdir}" usr
