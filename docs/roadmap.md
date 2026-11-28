@@ -132,6 +132,9 @@ Netns-тест TUN/маршрутов остаётся отдельным privil
 
 ## P6 — Android (после Linux 1.0)
 
+Статус: **в работе** — Milestone 1 готов (`crates/mobile` + `apps/android` +
+CI). Подробно в [`docs/p6-report.md`](p6-report.md).
+
 Цель: отдельный клиент под Android, не порт TUN-helper'а.
 
 - Tauri 2 Android или Kotlin UI + Rust core;
@@ -165,7 +168,7 @@ Netns-тест TUN/маршрутов остаётся отдельным privil
 4. **P3 routing/TUN-политики** — выполнено.
 5. **P4 упаковка** — выполнено.
 6. **P5 приёмка Linux 1.0** — выполнено.
-7. **P6 Android** — следующий этап.
+7. **P6 Android** — в работе (milestone 1 готов).
 8. **P7 Windows** — после Android.
 
 ## Риски

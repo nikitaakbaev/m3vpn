@@ -1,0 +1,18 @@
+[package]
+name = "m3vpn-mobile"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.77.2"
+description = "Shared core for the m3vpn Android app: subscription parsing and sing-box config generation"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+m3vpn-parser = { path = "../parser" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+# The JNI surface is always compiled so it is type-checked on the host; it only
+# actually runs on Android.
+jni = "0.21"

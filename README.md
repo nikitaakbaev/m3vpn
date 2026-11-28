@@ -238,6 +238,7 @@ SHA256SUMS
 - [P3 — routing, DNS и rule-sets](docs/p3-report.md)
 - [P4 — упаковка и обновления](docs/p4-report.md)
 - [1.0.0 — приёмка Linux и безопасность](docs/v1.0.0-report.md)
+- [P6 — Android (в работе)](docs/p6-report.md)
 - [0.2.5 — split tunneling и UI-полировка](docs/v0.2.5-report.md)
 - [План фронтенд-рефакторинга](docs/frontend-refactor-plan.md)
 - [Использованные skills](docs/skills.md)

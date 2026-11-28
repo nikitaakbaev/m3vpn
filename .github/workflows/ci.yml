@@ -61,6 +61,13 @@ jobs:
           cargo clippy --all-targets -- -D warnings
           cargo test
 
+      - name: Mobile core
+        working-directory: crates/mobile
+        run: |
+          cargo fmt --check
+          cargo clippy --all-targets -- -D warnings
+          cargo test
+
       - name: Desktop Rust
         working-directory: apps/desktop/src-tauri
         run: |

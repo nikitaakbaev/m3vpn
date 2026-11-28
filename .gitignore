@@ -20,3 +20,8 @@ apps/desktop/src-tauri/gen
 /dist-rpm2/
 apps/desktop/test-results/
 apps/desktop/playwright-report/
+apps/android/app/src/main/jniLibs/
+apps/android/**/build/
+apps/android/.gradle/
+apps/android/local.properties
+apps/android/.kotlin/
