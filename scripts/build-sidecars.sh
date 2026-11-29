@@ -91,6 +91,11 @@ if ! grep -q 'M3VPN_DISABLE_MONITORING' "$SRC/box.go" 2>/dev/null; then
   fi
 fi
 
+if [ "${PREPARE_ONLY:-0}" = "1" ]; then
+  echo "source prepared in $SRC (PREPARE_ONLY=1)"
+  exit 0
+fi
+
 # --- build -----------------------------------------------------------------
 (
   cd "$SRC"
