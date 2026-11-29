@@ -61,3 +61,48 @@ jobs:
           name: m3vpn-android-debug
           path: apps/android/app/build/outputs/apk/debug/app-debug.apk
           retention-days: 7
+
+  smoke:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: m3vpn-android-debug
+          path: apk
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Boot emulator and smoke test
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          emulator-options: >-
+            -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+            -camera-back none -camera-front none
+          script: |
+            adb install -r apk/app-debug.apk
+            adb shell am start -n dev.m3vpn/.MainActivity
+            sleep 10
+            adb logcat -d > logcat.txt
+            if grep -q "libbox go" logcat.txt; then
+              echo "libbox native library loaded"
+            else
+              echo "libbox did not load" >&2
+              grep -iE "libbox|UnsatisfiedLinkError" logcat.txt | tail -20 >&2
+              exit 1
+            fi
+            if grep -qE "FATAL EXCEPTION|UnsatisfiedLinkError" logcat.txt; then
+              grep -A 20 -E "FATAL EXCEPTION|UnsatisfiedLinkError" logcat.txt >&2
+              exit 1
+            fi
+            echo "emulator smoke passed"
