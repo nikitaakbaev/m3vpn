@@ -4,21 +4,44 @@ import android.app.Notification
 import android.app.PendingIntent
 import android.content.Intent
 import android.net.VpnService
-import android.os.ParcelFileDescriptor
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import dev.m3vpn.M3VpnApp
 import dev.m3vpn.MainActivity
 import dev.m3vpn.R
+import io.nekohasekai.libbox.CommandServer
+import io.nekohasekai.libbox.Libbox
+import io.nekohasekai.libbox.OverrideOptions
+import io.nekohasekai.libbox.SetupOptions
+import io.nekohasekai.libbox.TunOptions
+import java.io.File
 
 /**
- * Owns the tun device through [VpnService]. This milestone establishes the VPN
- * interface, applies the per-app split and keeps a foreground notification;
- * the sing-box tunnel payload is wired in the next milestone and will consume
- * the file descriptor.
+ * Owns the tun device and the libbox (sing-box) service. libbox creates the
+ * tun through [LibboxPlatform.openTun], so the file descriptor never leaves the
+ * process and `VpnService` keeps the routing and split semantics.
  */
 class M3VpnService : VpnService() {
-    private var tun: ParcelFileDescriptor? = null
+    private var commandServer: CommandServer? = null
+
+    override fun onCreate() {
+        super.onCreate()
+        val base = File(filesDir, "libbox").apply { mkdirs() }
+        val work = File(base, "work").apply { mkdirs() }
+        runCatching {
+            Libbox.setup(
+                SetupOptions().apply {
+                    basePath = base.absolutePath
+                    workingPath = work.absolutePath
+                    tempPath = cacheDir.absolutePath
+                    fixAndroidStack = true
+                    appVersion = "1.0.0"
+                    appMarketingVersion = "1.0.0"
+                    logMaxLines = 300L
+                },
+            )
+        }.onFailure { Log.e(TAG, "Libbox.setup failed", it) }
+    }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
@@ -26,57 +49,91 @@ class M3VpnService : VpnService() {
                 stopSelf()
                 return START_NOT_STICKY
             }
-            else -> establish()
+            else -> startTunnel()
         }
         return START_STICKY
     }
 
-    private fun establish() {
-        if (!TunnelRuntime.available) {
-            Log.e(TAG, TunnelRuntime.missingMessage)
-            stopSelf()
-            return
-        }
+    private fun startTunnel() {
+        if (commandServer != null) return
+        startForeground(NOTIFICATION_ID, buildNotification())
+
         val config = VpnController.currentConfig ?: run {
             Log.w(TAG, "no server config; stopping")
             stopSelf()
             return
         }
+        val excluded = VpnController.excludedPackages.toList()
+        try {
+            val server = Libbox.newCommandServer(LibboxHandler { stopSelf() }, LibboxPlatform(this))
+            server.start()
+            server.startOrReloadService(
+                config,
+                OverrideOptions().apply {
+                    excludePackage = StringListIterator(excluded)
+                },
+            )
+            commandServer = server
+            VpnController.setRunning(true)
+            Log.i(TAG, "tunnel started")
+        } catch (error: Throwable) {
+            Log.e(TAG, "failed to start libbox", error)
+            stopSelf()
+        }
+    }
 
+    /** Called by libbox from its Go runtime; must return a detached fd. */
+    fun buildTun(options: TunOptions): Builder {
         val builder = Builder()
             .setSession(getString(R.string.app_name))
-            .setMtu(MTU)
-            .addAddress(ADDRESS, 32)
-            .addDnsServer(VpnController.dnsServer.ifBlank { DNS_SERVER })
-            .addRoute("0.0.0.0", 0)
-            .setConfigureIntent(
-                PendingIntent.getActivity(
-                    this,
-                    0,
-                    Intent(this, MainActivity::class.java),
-                    PendingIntent.FLAG_IMMUTABLE,
-                ),
-            )
+            .setMtu(options.mtu)
+            .setBlocking(false)
 
-        // Apps in this set bypass the tunnel (split tunneling): Android keeps
-        // their traffic on the underlying network.
-        for (packageName in VpnController.excludedPackages) {
-            runCatching { builder.addDisallowedApplication(packageName) }
-                .onFailure { Log.w(TAG, "cannot exclude $packageName", it) }
+        options.inet4Address.toList().forEach { prefix ->
+            builder.addAddress(prefix.address(), prefix.prefix())
+        }
+        options.inet6Address.toList().forEach { prefix ->
+            builder.addAddress(prefix.address(), prefix.prefix())
+        }
+        options.inet4RouteAddress.toList().forEach { prefix ->
+            builder.addRoute(prefix.address(), prefix.prefix())
+        }
+        options.inet6RouteAddress.toList().forEach { prefix ->
+            builder.addRoute(prefix.address(), prefix.prefix())
+        }
+        val dns = options.dnsServerAddress.toList()
+        if (dns.isEmpty()) {
+            builder.addDnsServer(VpnController.dnsServer.ifBlank { "1.1.1.1" })
+        } else {
+            dns.forEach { server -> builder.addDnsServer(server) }
         }
 
-        // TODO(milestone-2): hand the fd to sing-box's tun inbound and protect
-        // the proxy socket from the tunnel.
-        val descriptor = builder.establish() ?: run {
-            Log.e(TAG, "VpnService.establish returned null")
-            stopSelf()
-            return
-        }
-        tun = descriptor
+        // Capture everything; the proxy core decides what to do with it.
+        builder.addRoute("0.0.0.0", 0)
 
-        startForeground(NOTIFICATION_ID, buildNotification())
-        VpnController.setRunning(true)
-        Log.i(TAG, "tun established for ${config.length} bytes of config")
+        val included = options.includePackage.toList()
+        val excluded = (VpnController.excludedPackages + options.excludePackage.toList()).distinct()
+        if (included.isNotEmpty()) {
+            included.forEach { packageName ->
+                runCatching { builder.addAllowedApplication(packageName) }
+                    .onFailure { Log.w(TAG, "cannot include $packageName", it) }
+            }
+        } else {
+            excluded.forEach { packageName ->
+                runCatching { builder.addDisallowedApplication(packageName) }
+                    .onFailure { Log.w(TAG, "cannot exclude $packageName", it) }
+            }
+        }
+
+        builder.setConfigureIntent(
+            PendingIntent.getActivity(
+                this,
+                0,
+                Intent(this, MainActivity::class.java),
+                PendingIntent.FLAG_IMMUTABLE,
+            ),
+        )
+        return builder
     }
 
     private fun buildNotification(): Notification {
@@ -108,8 +165,12 @@ class M3VpnService : VpnService() {
     }
 
     override fun onDestroy() {
-        tun?.close()
-        tun = null
+        commandServer?.let { server ->
+            runCatching { server.closeService() }
+                .onFailure { Log.w(TAG, "closeService failed", it) }
+            runCatching { server.close() }
+        }
+        commandServer = null
         VpnController.setRunning(false)
         super.onDestroy()
     }
@@ -117,9 +178,6 @@ class M3VpnService : VpnService() {
     companion object {
         private const val TAG = "M3VpnService"
         private const val NOTIFICATION_ID = 1
-        private const val MTU = 1500
-        private const val ADDRESS = "10.0.0.2"
-        private const val DNS_SERVER = "1.1.1.1"
         const val ACTION_CONNECT = "dev.m3vpn.action.CONNECT"
         const val ACTION_DISCONNECT = "dev.m3vpn.action.DISCONNECT"
     }

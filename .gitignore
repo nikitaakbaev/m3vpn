@@ -25,4 +25,3 @@ apps/android/**/build/
 apps/android/.gradle/
 apps/android/local.properties
 apps/android/.kotlin/
-apps/android/app/libs/*.aar

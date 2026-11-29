@@ -29,10 +29,20 @@ impl Default for TunOptions {
 
 /// Wraps a sing-box proxy outbound into a complete TUN config.
 pub fn build_tun_config(outbound: Value, options: &TunOptions) -> Value {
+    let proxy_tag = outbound
+        .get("tag")
+        .and_then(Value::as_str)
+        .unwrap_or("proxy")
+        .to_string();
     json!({
         "log": { "level": "info", "timestamp": true },
         "dns": {
-            "servers": [{ "tag": "remote", "address": options.dns_server, "detour": "proxy" }],
+            "servers": [{
+                "type": "udp",
+                "tag": "remote",
+                "server": options.dns_server,
+                "detour": proxy_tag
+            }],
             "final": "remote"
         },
         "inbounds": [{
@@ -40,7 +50,7 @@ pub fn build_tun_config(outbound: Value, options: &TunOptions) -> Value {
             "tag": "tun-in",
             "interface_name": options.interface_name,
             "mtu": options.mtu,
-            "inet4_address": options.inet4_address,
+            "address": [options.inet4_address],
             "auto_route": false,
             "strict_route": false,
             "stack": "gvisor"
@@ -51,7 +61,7 @@ pub fn build_tun_config(outbound: Value, options: &TunOptions) -> Value {
             { "type": "block", "tag": "block" }
         ],
         "route": {
-            "final": "proxy",
+            "final": proxy_tag,
             "auto_detect_interface": true,
             "default_mark": 0
         }
