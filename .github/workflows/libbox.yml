@@ -2,6 +2,11 @@ name: Libbox
 
 on:
   workflow_dispatch:
+    inputs:
+      libbox_target:
+        description: "gomobile target (android/arm64 or android/amd64)"
+        required: false
+        default: "android/arm64"
   push:
     paths:
       - "scripts/build-libbox-android.sh"
@@ -42,6 +47,8 @@ jobs:
         run: bash scripts/build-sidecars.sh
 
       - name: Build libbox AAR
+        env:
+          LIBBOX_TARGET: ${{ inputs.libbox_target }}
         run: |
           export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/28.0.13004108"
           bash scripts/build-libbox-android.sh
