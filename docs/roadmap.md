@@ -132,8 +132,10 @@ Netns-тест TUN/маршрутов остаётся отдельным privil
 
 ## P6 — Android (после Linux 1.0)
 
-Статус: **в работе** — Milestone 1 готов (`crates/mobile` + `apps/android` +
-CI). Подробно в [`docs/p6-report.md`](p6-report.md).
+Статус: **в работе** — готовы Rust-core, app shell, импорт подписок, QR,
+split selection и CI-сборка APK. TUN не включается до интеграции sing-box
+`libbox` AAR: иначе трафик ушёл бы в туннель без прокси. Подробно в
+[`docs/p6-report.md`](p6-report.md).
 
 Цель: отдельный клиент под Android, не порт TUN-helper'а.
 
@@ -168,7 +170,7 @@ CI). Подробно в [`docs/p6-report.md`](p6-report.md).
 4. **P3 routing/TUN-политики** — выполнено.
 5. **P4 упаковка** — выполнено.
 6. **P5 приёмка Linux 1.0** — выполнено.
-7. **P6 Android** — в работе (milestone 1 готов).
+7. **P6 Android** — app shell готов, TUN ждёт libbox.
 8. **P7 Windows** — после Android.
 
 ## Риски

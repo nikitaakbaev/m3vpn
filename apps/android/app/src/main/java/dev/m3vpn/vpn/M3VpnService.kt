@@ -32,6 +32,11 @@ class M3VpnService : VpnService() {
     }
 
     private fun establish() {
+        if (!TunnelRuntime.available) {
+            Log.e(TAG, TunnelRuntime.missingMessage)
+            stopSelf()
+            return
+        }
         val config = VpnController.currentConfig ?: run {
             Log.w(TAG, "no server config; stopping")
             stopSelf()

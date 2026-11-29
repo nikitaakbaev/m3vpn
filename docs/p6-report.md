@@ -1,4 +1,4 @@
-# P6 — Android (в работе)
+# P6 — Android
 
 ## Архитектура
 
@@ -14,49 +14,55 @@ JNI (`cargo-ndk`). Это отдельный клиент, а не порт Linu
 tunneling всё равно требуют нативного Kotlin, а десктопный Rust-бэкенд завязан
 на systemd/pkexec/nft и не переносится.
 
-## Milestone 1 — фундамент (готово)
+## Что готово
 
 ### `crates/mobile`
 
-Чистый Rust-крэйт, собирается на хосте и на Android:
-
-- `parse` — разбор подписок через `m3vpn-parser` в плоские записи
-  (`id/name/protocol/host/port/engine/config`);
+- `parse` — разбор подписок через `m3vpn-parser` в записи
+  `id/name/protocol/host/port/engine/config`;
 - `convert` — перевод Xray-аутбаундов (vless/vmess/trojan/shadowsocks/socks/
   http) в sing-box: TLS/Reality, transport ws/grpc/http/tcp-http;
 - `config` — сборка полного sing-box-конфига с `tun` inbound (без
   `auto_route`: маршрутами управляет `VpnService`);
 - `jni` — тонкий JNI-слой (`NativeCore.parseSubscription`, `.buildConfig`,
   `.version`), все методы общаются JSON-строками;
-- 9 unit-тестов на разбор и генерацию конфигов.
+- 9 unit-тестов, clippy чистый; CI собирает `.so` под `arm64-v8a` и `x86_64`.
 
 ### `apps/android`
 
 - Gradle Kotlin DSL + Compose + Material 3, `minSdk 26`;
-- `NativeCore` — загрузка `libm3vpn_mobile.so` и парсинг серверов;
-- `M3VpnService` — `VpnService` + foreground notification + канал;
-- `MainActivity` — импорт подписки, список серверов, кнопка подключения
-  с запросом разрешения на VPN и уведомления;
-- адаптивная иконка и иконка уведомления без бинарных ресурсов.
+- импорт подписки по URL (HTTP(S) с лимитом 2 МБ) или из share-ссылки;
+- share/VIEW intent-filter для `vless://`, `vmess://`, `trojan://`, `ss://`,
+  `hysteria2://`, `tuic://`, `awg://`;
+- список серверов, сохранение в SharedPreferences;
+- QR-код подписки;
+- per-app split tunneling: выбор приложений, `addDisallowedApplication`;
+- foreground notification с кнопкой «Отключить», `START_STICKY`, `onRevoke`;
+- DNS настраивается в UI;
+- APK собирается в CI (`m3vpn-android-debug`).
 
-### CI
+## Почему TUN пока не включается
 
-- `crates/mobile` проверяется в обычном CI (fmt/clippy/test);
-- `.github/workflows/android.yml` ставит NDK + Rust-таргеты + `cargo-ndk`,
-  собирает `.so` для `arm64-v8a` и `x86_64`, затем `assembleDebug`.
+`TunnelRuntime.available = false`. В этой сборке нет sing-box `libbox` AAR,
+поэтому `VpnService` намеренно не поднимает tun: иначе весь трафик ушёл бы в
+туннель без прокси и устройство осталось бы без сети. Кнопка подключения
+показывает это сообщение.
 
-## Что дальше (milestone 2+)
+## Осталось до полноценного P6
 
-1. Запуск sing-box с tun-fd из `VpnService` и реальный трафик.
-2. Проброс хоста прокси через реальный интерфейс (защита от петли).
-3. Foreground service, автозапуск, тайлы/быстрое подключение.
-4. Per-app split tunneling через `VpnService.Builder.addDisallowedApplication`.
-5. Экспорт QR, импорт share-ссылок, управление профилями.
-6. Google Play / F-Droid, подпись и упаковка.
+1. **libbox Android** — `scripts/build-libbox-android.sh` собирает AAR из
+   закреплённого hiddify-sing-box (gomobile) и кладёт в `app/libs`; Gradle
+   подхватывает его автоматически, когда файл есть.
+2. **Platform bridge** — реализовать `PlatformInterface` (openTun поверх
+   `VpnService.Builder`, `protect`, `findConnectionOwner`, per-app UID).
+3. **Tunnel lifecycle** — start/stop libbox, передача tun-fd, обработка
+   ошибок и автоперезапуск.
+4. **Проверка на устройстве/эмуляторе** — реальный трафик, DNS, split,
+   переключение сетей.
+5. **Публикация** — подпись release-APK, Google Play и F-Droid, политика
+   конфиденциальности.
+6. **QR-сканер** — сейчас есть только генерация QR; для импорта нужен
+   CameraX/ML Kit.
 
-## Ограничения milestone 1
-
-- VPN-интерфейс поднимается, но туннельная передача ещё не подключена
-  (следующий milestone); APK пока не публикуется в сторы.
-- Не протестировано локально: на машине нет Android SDK/NDK/Gradle, сборку
-  проверяет CI.
+Эти пункты требуют Android-устройства/эмулятора и внешних аккаунтов, поэтому
+P6 нельзя честно закрыть только сборкой APK.

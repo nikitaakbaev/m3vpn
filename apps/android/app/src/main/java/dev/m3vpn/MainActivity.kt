@@ -6,6 +6,7 @@ import android.content.Intent
 import android.net.VpnService
 import android.os.Build
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
@@ -48,6 +49,7 @@ import dev.m3vpn.ui.QrDialog
 import dev.m3vpn.ui.SplitAppsDialog
 import dev.m3vpn.ui.theme.M3VpnTheme
 import dev.m3vpn.vpn.M3VpnService
+import dev.m3vpn.vpn.TunnelRuntime
 import dev.m3vpn.vpn.VpnController
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -127,6 +129,10 @@ class MainActivity : ComponentActivity() {
         }
 
     private fun connect(server: Server) {
+        if (!TunnelRuntime.available) {
+            Toast.makeText(this, TunnelRuntime.missingMessage, Toast.LENGTH_LONG).show()
+            return
+        }
         VpnController.currentConfig = NativeCore.buildConfig(server.config.toString())
         VpnController.excludedPackages = store.excludedPackages
         VpnController.dnsServer = store.dnsServer

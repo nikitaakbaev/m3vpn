@@ -56,6 +56,8 @@ kotlin {
     }
 }
 
+val libboxAar = file("libs/libbox.aar")
+
 dependencies {
     implementation(platform(libs.compose.bom))
     implementation(libs.androidx.core.ktx)
@@ -68,4 +70,10 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.zxing.core)
     testImplementation(libs.junit)
+
+    // Present after `scripts/build-libbox-android.sh`; the TUN runtime is
+    // wired in the next milestone. Gradle stays green without it.
+    if (libboxAar.exists()) {
+        implementation(files(libboxAar))
+    }
 }
