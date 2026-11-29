@@ -32,9 +32,12 @@ go install github.com/sagernet/gomobile/cmd/gobind@v0.1.13
 export PATH="$(go env GOPATH)/bin:$PATH"
 
 echo "==> libbox"
+# Build one ABI at a time: the pinned fork's 32-bit build fails the c-shared
+# link, and a single ABI keeps the runner within memory/disk limits.
+LIBBOX_TARGET="${LIBBOX_TARGET:-android/arm64}"
 (
   cd "$SRC"
-  make lib_android
+  go run ./cmd/internal/build_libbox -target android -platform "$LIBBOX_TARGET"
 )
 
 [ -f "$SRC/libbox.aar" ] || {
