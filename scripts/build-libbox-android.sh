@@ -32,12 +32,32 @@ go install github.com/sagernet/gomobile/cmd/gobind@v0.1.13
 export PATH="$(go env GOPATH)/bin:$PATH"
 
 echo "==> libbox"
-# Build one ABI at a time: the pinned fork's 32-bit build fails the c-shared
-# link, and a single ABI keeps the runner within memory/disk limits.
+# Build one ABI at a time. The full build_libbox tag set pulls in Tailscale,
+# USB/IP and OpenVPN, which makes the Android c-shared link very heavy; the
+# mobile client only needs the proxy protocols.
 LIBBOX_TARGET="${LIBBOX_TARGET:-android/arm64}"
+TAGS="with_gvisor,with_quic,with_dhcp,with_wireguard,with_utls,with_clash_api,with_awg,badlinkname,tfogo_checklinkname0"
+GOMOBILE="$(go env GOPATH)/bin/gomobile"
+HOST_TAG="$(go env GOHOSTOS)-x86_64"
+export ANDROID_HOME="${ANDROID_HOME:?ANDROID_HOME is required}"
+export ANDROID_NDK_HOME="${ANDROID_NDK_HOME:-${ANDROID_NDK_ROOT:-}}"
+export NDK="$ANDROID_NDK_HOME"
+export PATH="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/$HOST_TAG/bin:$PATH"
+
 (
   cd "$SRC"
-  go run ./cmd/internal/build_libbox -target android -platform "$LIBBOX_TARGET"
+  "$GOMOBILE" bind \
+    -v \
+    -o libbox.aar \
+    -target "$LIBBOX_TARGET" \
+    -androidapi 24 \
+    -javapkg=io.nekohasekai \
+    -libname=box \
+    -ldflags "-X github.com/sagernet/sing-box/constant.Version=1.0.0 -checklinkname=0 -s -w -buildid=" \
+    -trimpath \
+    -buildvcs=false \
+    -tags "$TAGS" \
+    ./experimental/libbox
 )
 
 [ -f "$SRC/libbox.aar" ] || {
