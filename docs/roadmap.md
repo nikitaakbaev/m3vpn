@@ -132,9 +132,10 @@ Netns-тест TUN/маршрутов остаётся отдельным privil
 
 ## P6 — Android (после Linux 1.0)
 
-Статус: **в работе** — готовы Rust-core, app shell, импорт подписок, QR,
-split selection и CI-сборка APK. TUN не включается до интеграции sing-box
-`libbox` AAR: иначе трафик ушёл бы в туннель без прокси. Подробно в
+Статус: **P6 закрыт по коду** — Rust-core, Compose-приложение, libbox
+(arm64+x86_64), TUN через `VpnService`, split tunneling, импорт подписок,
+QR, DNS и emulator smoke. Остались живой тест с реальной подпиской, подпись
+APK и публикация в Google Play/F-Droid. Подробно в
 [`docs/p6-report.md`](p6-report.md).
 
 Цель: отдельный клиент под Android, не порт TUN-helper'а.
