@@ -60,9 +60,11 @@ class MainActivity : ComponentActivity() {
     private lateinit var store: AppStore
     private val sharedText = MutableStateFlow<String?>(null)
 
+    private var debugTunnel = false
     private val vpnPermission =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-            if (it.resultCode == Activity.RESULT_OK) requestNotificationsAndStart()
+            if (it.resultCode != Activity.RESULT_OK) return@registerForActivityResult
+            if (debugTunnel) startVpnService() else requestNotificationsAndStart()
         }
     private val notificationPermission =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { startVpnService() }
@@ -106,10 +108,12 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun debugStart() {
+        debugTunnel = true
         VpnController.currentConfig = DEBUG_DIRECT_CONFIG
         VpnController.excludedPackages = store.excludedPackages
         VpnController.dnsServer = store.dnsServer
-        startVpnService()
+        val prepared = VpnService.prepare(this)
+        if (prepared != null) vpnPermission.launch(prepared) else startVpnService()
     }
 
     override fun onNewIntent(intent: Intent) {
