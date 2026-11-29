@@ -57,7 +57,7 @@ class M3VpnApp : Application() {
     private fun selfCheck() {
         val links = listOf(
             "vless://00000000-0000-0000-0000-000000000000@example.com:443" +
-                "?security=reality&sni=example.com&pbk=abcdef&sid=12&fp=chrome" +
+                "?security=reality&sni=example.com&pbk=envNMocdiF5eVyzpwK_Cx2CbAUK51h5r4RHKmKglMr8&sid=12&fp=chrome" +
                 "&type=ws&host=example.com&path=%2Fws#SelfCheck",
             "hysteria2://secret@example.com:8443?sni=example.com#SelfCheckHY",
         )
