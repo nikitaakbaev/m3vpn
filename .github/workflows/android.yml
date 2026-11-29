@@ -67,6 +67,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
+      - uses: actions/checkout@v4
+
       - uses: actions/download-artifact@v4
         with:
           name: m3vpn-android-debug
@@ -89,20 +91,4 @@ jobs:
           emulator-options: >-
             -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
             -camera-back none -camera-front none
-          script: |
-            adb install -r apk/app-debug.apk
-            adb shell am start -n dev.m3vpn/.MainActivity
-            sleep 10
-            adb logcat -d > logcat.txt
-            if grep -q "libbox go" logcat.txt; then
-              echo "libbox native library loaded"
-            else
-              echo "libbox did not load" >&2
-              grep -iE "libbox|UnsatisfiedLinkError" logcat.txt | tail -20 >&2
-              exit 1
-            fi
-            if grep -qE "FATAL EXCEPTION|UnsatisfiedLinkError" logcat.txt; then
-              grep -A 20 -E "FATAL EXCEPTION|UnsatisfiedLinkError" logcat.txt >&2
-              exit 1
-            fi
-            echo "emulator smoke passed"
+          script: bash scripts/android-smoke.sh
