@@ -75,6 +75,10 @@ class MainActivity : ComponentActivity() {
             NativeCore.parseServersJson(store.serversJson)
         }.getOrDefault(emptyList())
 
+        if (intent?.getBooleanExtra(EXTRA_DEBUG_TUNNEL, false) == true) {
+            debugStart()
+        }
+
         setContent {
             M3VpnTheme {
                 val incoming by sharedText.collectAsState()
@@ -99,6 +103,13 @@ class MainActivity : ComponentActivity() {
                 )
             }
         }
+    }
+
+    private fun debugStart() {
+        VpnController.currentConfig = DEBUG_DIRECT_CONFIG
+        VpnController.excludedPackages = store.excludedPackages
+        VpnController.dnsServer = store.dnsServer
+        startVpnService()
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -165,6 +176,38 @@ class MainActivity : ComponentActivity() {
         startService(
             Intent(this, M3VpnService::class.java).setAction(M3VpnService.ACTION_DISCONNECT),
         )
+    }
+
+    companion object {
+        private const val EXTRA_DEBUG_TUNNEL = "debug_tunnel"
+
+        // Debug-only loopback tunnel: validates VpnService + libbox openTun
+        // without needing a proxy subscription. CI launches the app with
+        // `--ez debug_tunnel true`.
+        private val DEBUG_DIRECT_CONFIG = """
+            {
+              "log": { "level": "info" },
+              "dns": {
+                "servers": [{ "type": "udp", "tag": "remote", "server": "1.1.1.1" }],
+                "final": "remote"
+              },
+              "inbounds": [{
+                "type": "tun",
+                "tag": "tun-in",
+                "interface_name": "tun0",
+                "mtu": 1500,
+                "address": ["10.0.0.2/30"],
+                "auto_route": false,
+                "strict_route": false,
+                "stack": "gvisor"
+              }],
+              "outbounds": [
+                { "type": "direct", "tag": "proxy" },
+                { "type": "block", "tag": "block" }
+              ],
+              "route": { "final": "proxy", "auto_detect_interface": true }
+            }
+        """.trimIndent()
     }
 
     private fun toggleExcluded(packageName: String) {

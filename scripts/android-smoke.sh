@@ -31,4 +31,25 @@ if grep -qE "FATAL EXCEPTION|UnsatisfiedLinkError" logcat.txt; then
   grep -A 25 -E "FATAL EXCEPTION|UnsatisfiedLinkError" logcat.txt >&2 || true
   exit 1
 fi
+
+# End-to-end tunnel start: pre-grant VPN consent, then launch the debug loopback
+# config. This exercises Libbox.setup -> CommandServer -> openTun -> establish.
+adb shell appops set dev.m3vpn ACTIVATE_VPN allow || true
+adb logcat -c
+adb shell am force-stop dev.m3vpn
+adb shell am start -n dev.m3vpn/.MainActivity --ez debug_tunnel true
+sleep 12
+adb logcat -d > tunnel.txt
+if ! grep -q "tunnel started" tunnel.txt; then
+  echo "libbox tunnel did not start" >&2
+  grep -iE "libbox|M3VpnService|vpn|tunnel" tunnel.txt | tail -40 >&2 || true
+  exit 1
+fi
+if grep -q "failed to start libbox" tunnel.txt; then
+  echo "libbox start failed" >&2
+  grep -A 30 "failed to start libbox" tunnel.txt >&2 || true
+  exit 1
+fi
+echo "libbox tunnel started"
+
 echo "emulator smoke passed"
