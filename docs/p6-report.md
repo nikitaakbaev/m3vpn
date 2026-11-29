@@ -50,12 +50,19 @@ tunneling всё равно требуют нативного Kotlin, а дес�
 - Android CI: `.so` для arm64/x86_64, `assembleDebug`, artifact APK;
 - **emulator smoke** (API 35, x86_64): APK ставится, приложение запускается,
   libbox загружается, `Libbox.checkConfig` принимает сгенерированные конфиги
-  vless/Reality+ws и hysteria2, `hasTunInbound` = true, падений нет.
+  vless/Reality+ws и hysteria2, `hasTunInbound` = true;
+- **tunnel start** в эмуляторе: после `appops ACTIVATE_VPN` приложение
+  запускает debug-конфиг с `direct` outbound, libbox вызывает
+  `openTun`/`VpnService.Builder.establish`, сервис логирует `tunnel started`,
+  падений нет. Это проверяет весь путь `Libbox.setup` → `CommandServer` →
+  `PlatformInterface.openTun` → `VpnService`.
 
 ## Что осталось
 
-1. **Живой туннель** — проверить на устройстве с реальной подпиской: трафик,
-   DNS, смена Wi-Fi/LTE, split, восстановление после kill.
+1. **Живой прокси** — проверить на устройстве с реальной подпиской: трафик
+   через vless/hysteria2, DNS, смена Wi-Fi/LTE, split, восстановление после
+   kill. В эмуляторе проверен старт tun с `direct` outbound, но не реальный
+   прокси-сервер.
 2. **QR-сканер** — сейчас есть генерация QR; для импорта нужен CameraX/ML Kit.
 3. **Подпись и сторы** — release-keystore, Google Play и F-Droid, политика
    конфиденциальности, скриншоты и метаданные.

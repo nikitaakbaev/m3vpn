@@ -134,9 +134,9 @@ Netns-тест TUN/маршрутов остаётся отдельным privil
 
 Статус: **P6 закрыт по коду** — Rust-core, Compose-приложение, libbox
 (arm64+x86_64), TUN через `VpnService`, split tunneling, импорт подписок,
-QR, DNS и emulator smoke. Остались живой тест с реальной подпиской, подпись
-APK и публикация в Google Play/F-Droid. Подробно в
-[`docs/p6-report.md`](p6-report.md).
+QR, DNS, emulator smoke и реальный старт tun с direct-конфигом. Остались
+тест с живым прокси, подпись APK и публикация в Google Play/F-Droid.
+Подробно в [`docs/p6-report.md`](p6-report.md).
 
 Цель: отдельный клиент под Android, не порт TUN-helper'а.
 
