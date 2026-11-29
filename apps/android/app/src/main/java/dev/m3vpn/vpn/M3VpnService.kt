@@ -12,9 +12,7 @@ import dev.m3vpn.R
 import io.nekohasekai.libbox.CommandServer
 import io.nekohasekai.libbox.Libbox
 import io.nekohasekai.libbox.OverrideOptions
-import io.nekohasekai.libbox.SetupOptions
 import io.nekohasekai.libbox.TunOptions
-import java.io.File
 
 /**
  * Owns the tun device and the libbox (sing-box) service. libbox creates the
@@ -23,25 +21,6 @@ import java.io.File
  */
 class M3VpnService : VpnService() {
     private var commandServer: CommandServer? = null
-
-    override fun onCreate() {
-        super.onCreate()
-        val base = File(filesDir, "libbox").apply { mkdirs() }
-        val work = File(base, "work").apply { mkdirs() }
-        runCatching {
-            Libbox.setup(
-                SetupOptions().apply {
-                    basePath = base.absolutePath
-                    workingPath = work.absolutePath
-                    tempPath = cacheDir.absolutePath
-                    fixAndroidStack = true
-                    appVersion = "1.0.0"
-                    appMarketingVersion = "1.0.0"
-                    logMaxLines = 300L
-                },
-            )
-        }.onFailure { Log.e(TAG, "Libbox.setup failed", it) }
-    }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
