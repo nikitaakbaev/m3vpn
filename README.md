@@ -227,7 +227,9 @@ SHA256SUMS
 
 - **P4** — закрыт: Arch, `.deb`, `.rpm`, AppImage, portable, AUR-PKGBUILD,
   SHA256SUMS и GitHub attestation. Публикация в AUR — по личному ключу.
-- **P6** — Android: `VpnService`, foreground service, per-app split tunneling.
+- **P6** — Android: app shell готов (Compose, импорт подписок, QR, split
+  selection, CI-сборка APK). TUN ждёт интеграции sing-box `libbox`;
+  подробности в [`docs/p6-report.md`](docs/p6-report.md).
 - **P7** — Windows: Wintun, служба маршрутов/firewall, подпись драйвера.
 
 Подробно: [`docs/roadmap.md`](docs/roadmap.md).
