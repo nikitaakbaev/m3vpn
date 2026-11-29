@@ -105,7 +105,7 @@ fun M3VpnScreen(
     var subscription by remember { mutableStateOf("") }
     var servers by remember { mutableStateOf(emptyList<Server>()) }
     var error by remember { mutableStateOf<String?>(null) }
-    val running by VpnController.state.collectAsState()
+    val vpnState by VpnController.state.collectAsState()
 
     Scaffold(
         topBar = {
@@ -150,7 +150,7 @@ fun M3VpnScreen(
                     items(servers, key = { it.id }) { server ->
                         ServerRow(
                             server = server,
-                            running = running,
+                            running = vpnState.running,
                             onConnect = { onConnect(server) },
                             onDisconnect = onDisconnect,
                         )
