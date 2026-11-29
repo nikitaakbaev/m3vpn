@@ -65,5 +65,7 @@ dependencies {
     implementation(libs.compose.ui.graphics)
     implementation(libs.compose.ui.tooling.preview)
     implementation(libs.compose.material3)
+    implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.zxing.core)
     testImplementation(libs.junit)
 }

@@ -31,11 +31,14 @@ object NativeCore {
 
     external fun buildConfig(serverConfig: String): String
 
-    fun parseServers(body: String): List<Server> {
-        val json = JSONArray(parseSubscription(body))
+    fun parseServers(body: String): List<Server> =
+        parseServersJson(parseSubscription(body))
+
+    fun parseServersJson(json: String): List<Server> {
+        val array = JSONArray(json)
         return buildList {
-            for (index in 0 until json.length()) {
-                add(serverFromJson(json.getJSONObject(index)))
+            for (index in 0 until array.length()) {
+                add(serverFromJson(array.getJSONObject(index)))
             }
         }
     }

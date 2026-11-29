@@ -13,8 +13,9 @@ import dev.m3vpn.R
 
 /**
  * Owns the tun device through [VpnService]. This milestone establishes the VPN
- * interface and keeps a foreground notification; the sing-box tunnel payload
- * is wired in the next milestone and will consume the file descriptor.
+ * interface, applies the per-app split and keeps a foreground notification;
+ * the sing-box tunnel payload is wired in the next milestone and will consume
+ * the file descriptor.
  */
 class M3VpnService : VpnService() {
     private var tun: ParcelFileDescriptor? = null
@@ -41,7 +42,7 @@ class M3VpnService : VpnService() {
             .setSession(getString(R.string.app_name))
             .setMtu(MTU)
             .addAddress(ADDRESS, 32)
-            .addDnsServer(DNS_SERVER)
+            .addDnsServer(VpnController.dnsServer.ifBlank { DNS_SERVER })
             .addRoute("0.0.0.0", 0)
             .setConfigureIntent(
                 PendingIntent.getActivity(
@@ -52,8 +53,15 @@ class M3VpnService : VpnService() {
                 ),
             )
 
-        // TODO(milestone-2): route the proxy host through the real interface
-        // and hand the fd to sing-box's tun inbound.
+        // Apps in this set bypass the tunnel (split tunneling): Android keeps
+        // their traffic on the underlying network.
+        for (packageName in VpnController.excludedPackages) {
+            runCatching { builder.addDisallowedApplication(packageName) }
+                .onFailure { Log.w(TAG, "cannot exclude $packageName", it) }
+        }
+
+        // TODO(milestone-2): hand the fd to sing-box's tun inbound and protect
+        // the proxy socket from the tunnel.
         val descriptor = builder.establish() ?: run {
             Log.e(TAG, "VpnService.establish returned null")
             stopSelf()
@@ -63,23 +71,35 @@ class M3VpnService : VpnService() {
 
         startForeground(NOTIFICATION_ID, buildNotification())
         VpnController.setRunning(true)
-        Log.i(TAG, "tun established for server ${config.take(16)}…")
+        Log.i(TAG, "tun established for ${config.length} bytes of config")
     }
 
     private fun buildNotification(): Notification {
-        val pending = PendingIntent.getActivity(
+        val open = PendingIntent.getActivity(
             this,
             0,
             Intent(this, MainActivity::class.java),
+            PendingIntent.FLAG_IMMUTABLE,
+        )
+        val disconnect = PendingIntent.getService(
+            this,
+            1,
+            Intent(this, M3VpnService::class.java).setAction(ACTION_DISCONNECT),
             PendingIntent.FLAG_IMMUTABLE,
         )
         return NotificationCompat.Builder(this, M3VpnApp.CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_vpn)
             .setContentTitle(getString(R.string.vpn_notification_title))
             .setContentText(getString(R.string.vpn_notification_text))
-            .setContentIntent(pending)
+            .setContentIntent(open)
+            .addAction(0, getString(R.string.disconnect), disconnect)
             .setOngoing(true)
             .build()
+    }
+
+    override fun onRevoke() {
+        stopSelf()
+        super.onRevoke()
     }
 
     override fun onDestroy() {
